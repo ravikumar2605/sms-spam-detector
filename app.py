@@ -1,5 +1,6 @@
 import re
 import joblib
+import pandas as pd
 import streamlit as st
 
 # Page configuration
@@ -12,23 +13,35 @@ def load_artifacts():
     vectorizer = joblib.load('models/tfidf_vectorizer.pkl')
     return model, vectorizer
 
+# Load and cache spam/ham messages from CSV
+@st.cache_data
+def load_samples():
+
+    df = pd.read_csv('spam.csv', encoding='latin-1')
+    
+    spam_msgs = df[df['v1'].str.lower() == 'spam']['v2'].dropna()
+    ham_msgs = df[df['v1'].str.lower() == 'ham']['v2'].dropna()
+    
+    return spam_msgs, ham_msgs
+
 def clean_text(text):
     text = text.lower()
     text = re.sub(r'[^a-z0-9\s]', '', text)
     return text.strip()
 
-SAMPLE_SPAM = "Congratulations! You have WON a free iPhone! Call 1-800-555-0199 NOW to claim your prize. Offer expires today!"
-SAMPLE_HAM = "Hey, are we still meeting for lunch tomorrow at 12? Let me know if the time works for you."
+def set_random_message(series):
+    st.session_state.msg_input = series.sample(1).iloc[0]
 
 model, vectorizer = load_artifacts()
+spam_msgs, ham_msgs = load_samples()
 
 # UI Layout
 st.title("📩 SMS Spam Detection App")
 st.write("Enter an SMS message below to check whether it is legitimate (**Ham**) or unwanted (**Spam**).")
 
 col1, col2 = st.columns(2)
-col1.button("📩 Sample Spam Message", on_click=lambda: st.session_state.update(msg_input=SAMPLE_SPAM))
-col2.button("✅ Sample Ham Message", on_click=lambda: st.session_state.update(msg_input=SAMPLE_HAM))
+col1.button("Sample Spam Message", on_click=set_random_message, args=(spam_msgs,))
+col2.button("Sample Ham Message", on_click=set_random_message, args=(ham_msgs,))
 
 user_input = st.text_area("Message Text", height=150, placeholder="Type or paste an SMS here...", key="msg_input")
 
