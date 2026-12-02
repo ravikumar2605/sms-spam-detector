@@ -17,13 +17,20 @@ def clean_text(text):
     text = re.sub(r'[^a-z0-9\s]', '', text)
     return text.strip()
 
+SAMPLE_SPAM = "Congratulations! You have WON a free iPhone! Call 1-800-555-0199 NOW to claim your prize. Offer expires today!"
+SAMPLE_HAM = "Hey, are we still meeting for lunch tomorrow at 12? Let me know if the time works for you."
+
 model, vectorizer = load_artifacts()
 
 # UI Layout
 st.title("📩 SMS Spam Detection App")
 st.write("Enter an SMS message below to check whether it is legitimate (**Ham**) or unwanted (**Spam**).")
 
-user_input = st.text_area("Message Text", height=150, placeholder="Type or paste an SMS here...")
+col1, col2 = st.columns(2)
+col1.button("📩 Sample Spam Message", on_click=lambda: st.session_state.update(msg_input=SAMPLE_SPAM))
+col2.button("✅ Sample Ham Message", on_click=lambda: st.session_state.update(msg_input=SAMPLE_HAM))
+
+user_input = st.text_area("Message Text", height=150, placeholder="Type or paste an SMS here...", key="msg_input")
 
 if st.button("Analyze Message"):
     if user_input.strip() == "":
